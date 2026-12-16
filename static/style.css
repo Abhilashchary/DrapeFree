@@ -713,3 +713,5 @@ label.row {
     transition: none !important;
   }
 }
+
+#toast { pointer-events: none; }

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 const errors = new WeakMap()
 test.beforeEach(async ({ page }) => {
@@ -6,7 +8,10 @@ test.beforeEach(async ({ page }) => {
   errors.set(page, list)
   page.on('pageerror', (e) => list.push(e.message))
   page.on('request', (req) => {
-    if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== 'http://127.0.0.1:4173')
+    if (
+      /^https?:/.test(req.url()) &&
+      !['http://127.0.0.1:4173', 'http://127.0.0.1:4187'].includes(new URL(req.url()).origin)
+    )
       list.push(req.url())
   })
 })
@@ -167,11 +172,21 @@ test('no acceleration or worker, constrained device uses Lite and manual placeme
   await expect(page.locator('#tracking')).toHaveText('Manual fit')
   await expect(page.locator('#toast')).toContainText('tracking unavailable')
 })
-test('offline reload keeps imports and local fitting available', async ({ page, context }) => {
-  await boot(page)
-  await upload(page)
-  await expect(page.locator('#offline')).toContainText('files ready', { timeout: 25000 })
-  await context.setOffline(true)
+test('offline reload keeps imports and local fitting available', async ({ page }) => {
+  const server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: '4187' } })
+  try {
+    await once(server.stdout, 'data')
+    await page.goto('http://127.0.0.1:4187/')
+    await expect(page.locator('#rack button')).toHaveCount(9)
+    await upload(page)
+    await expect(page.locator('#offline')).toContainText('files ready', { timeout: 25000 })
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  } finally {
+    const stopped = once(server, 'exit')
+    server.kill()
+    await stopped
+  }
+  await expect(fetch('http://127.0.0.1:4187/')).rejects.toThrow()
   await page.reload()
   await expect(page.locator('#rack')).toContainText('Summer kurti')
   await page.locator('#rack button').first().click()
@@ -227,7 +242,48 @@ test('synthetic stream switches facing, records, and releases on tab change', as
   const pending = page.waitForEvent('download')
   await page.click('#record')
   const download = await pending
-  expect((await readFile(await download.path())).length).toBeGreaterThan(500)
+  const bytes = await readFile(await download.path())
+  expect(bytes.length).toBeGreaterThan(500)
+  if (download.suggestedFilename().endsWith('.avi')) {
+    expect(bytes.toString('ascii', 0, 4)).toBe('RIFF')
+    expect(bytes.readUInt32LE(4)).toBe(bytes.length - 8)
+    await download.saveAs('.cache/recording.avi')
+  }
   await page.click('[data-page=closet]')
   expect(await page.evaluate(() => window.tracks[1].track.readyState)).toEqual('ended')
+})
+
+test('extension handoff validates the token and requires confirmation', async ({ page }) => {
+  const token = 'ff6b9c21-ee65-49ea-bddd-fc6671d3671c'
+  await page.goto(`/#import=${token}`)
+  await expect(page.locator('#rack button')).toHaveCount(9)
+  const data = (await readFile('dist/icon-192.png')).toString('base64')
+  await page.evaluate(
+    ({ token, data }) => {
+      window.postMessage({ drapefree: 'unrelated', data, type: 'image/png' }, location.origin)
+      window.postMessage({ drapefree: token, data, type: 'image/png' }, location.origin)
+    },
+    { token, data },
+  )
+  await expect(page.locator('#importer')).toBeVisible()
+  await expect(page.locator('#pieceName')).toHaveValue('Imported garment')
+  await expect(page.locator('#rack button')).toHaveCount(9)
+  await page.click('#importPiece')
+  await expect(page.locator('#rack button')).toHaveCount(10)
+  await expect(page.locator('#layers')).toContainText('Imported garment')
+  expect(new URL(page.url()).hash).toBe('')
+})
+test('public app has no generation endpoint, manual comparison works', async ({ page }) => {
+  await boot(page)
+  await page.click('#settings')
+  await page.uncheck('#follow')
+  await page.keyboard.press('Escape')
+  await page.setInputFiles('#photoFile', 'dist/icon-192.png')
+  await expect(page.locator('#tracking')).toHaveText('Manual fit')
+  await page.click('#studio')
+  await expect(page.locator('#generate')).toBeHidden()
+  await page.setInputFiles('#result', 'dist/icon-512.png')
+  await expect(page.locator('#stills img')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#stills img')).toHaveCount(0)
 })

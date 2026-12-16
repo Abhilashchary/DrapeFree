@@ -113,7 +113,7 @@ function refresh() {
   const label = button('camera')
   label.textContent = camera.opening ? 'Cancel' : live ? 'Stop camera' : 'Start camera'
   icon(label, 'camera')
-  el('record').hidden = !live || !window.MediaRecorder || !preview.captureStream
+  el('record').hidden = !live
   el('swap').hidden = !live
   el('resetSource').hidden = camera.sampleMode
   el('stage').classList.toggle('actual', !camera.sampleMode)
@@ -136,7 +136,12 @@ function download(blob: Blob | null, name: string) {
 }
 button('download').onclick = () => preview.toBlob((b) => download(b, `DrapeFree-${stamp()}.png`))
 button('record').onclick = () =>
-  camera.record((b) => download(b, `DrapeFree-${stamp()}${b.type.includes('mp4') ? '.mp4' : '.webm'}`))
+  camera.record((b) =>
+    download(
+      b,
+      `DrapeFree-${stamp()}${b.type.includes('mp4') ? '.mp4' : b.type.includes('msvideo') ? '.avi' : '.webm'}`,
+    ),
+  )
 button('camera').onclick = () => {
   if (camera.stream || camera.opening) camera.sample()
   else camera.open()
@@ -683,6 +688,7 @@ button('erase').onclick = async () => {
   }
 }
 button('studio').onclick = () => {
+  setupStudio()
   el('resultNote').textContent = camera.picture
     ? 'Choose a Studio PNG to see both images.'
     : 'Choose a photo in the fitting room first.'
@@ -700,6 +706,8 @@ field('result').onchange = async () => {
   const file = field('result').files?.[0],
     original = camera.picture
   if (!file || !original) return
+  generated = undefined
+  el('downloadResult').hidden = true
   try {
     const result = await decode(file, 1600)
     if (!dialog('localAI').open) return
@@ -716,6 +724,9 @@ field('result').onchange = async () => {
   }
 }
 dialog('localAI').onclose = () => {
+  cancelJob()
+  generated = undefined
+  el('downloadResult').hidden = true
   el('stills').replaceChildren()
   field('result').value = ''
 }
@@ -801,4 +812,106 @@ if (location.origin === 'http://127.0.0.1:4173' && /^#import=[a-f0-9-]{36}$/.tes
     }
   }
   window.addEventListener('message', receive)
+}
+
+const localStudio = location.origin === 'http://127.0.0.1:4174'
+let jobId = ''
+let generated: Blob | undefined
+function setupStudio() {
+  el('localControls').hidden = !localStudio
+  el('jobState').textContent =
+    !camera.picture || !active ? 'Select a personal photo and one garment first.' : ''
+  button('generate').disabled = !camera.picture || !active
+  el('cancelJob').hidden = true
+}
+function studioRequest(route: string, id: string, data: object = {}) {
+  if (!localStudio) throw Error('Start the local Studio server first.')
+  return fetch(`/studio/${route}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-DrapeFree': id },
+    body: JSON.stringify(data),
+    cache: 'no-store',
+    mode: 'same-origin',
+    credentials: 'omit',
+    redirect: 'error',
+    keepalive: route === 'cancel',
+  })
+}
+function cancelJob() {
+  if (!jobId) return
+  const key = jobId
+  jobId = ''
+  studioRequest('cancel', key).catch(() =>
+    notify('Could not contact Studio. Unattended jobs stop after five minutes.'),
+  )
+  setupStudio()
+  el('jobState').textContent = 'Cancellation requested.'
+}
+button('cancelJob').onclick = cancelJob
+window.addEventListener('pagehide', cancelJob)
+button('downloadResult').onclick = () => {
+  if (generated) download(generated, `DrapeFree-studio-${stamp()}.png`)
+}
+button('generate').onclick = async () => {
+  const original = camera.picture,
+    selected = piece(active),
+    img = renderer.images.get(active)
+  if (!localStudio || !original || !img || !selected || jobId) return
+  const job = crypto.randomUUID()
+  jobId = job
+  const state = el('jobState')
+  const start = performance.now()
+  button('generate').disabled = true
+  el('cancelJob').hidden = false
+  field('result').disabled = true
+  el('downloadResult').hidden = true
+  el('stills').replaceChildren()
+  generated = undefined
+  try {
+    const c = canvas(img.naturalWidth, img.naturalHeight)
+    context(c).drawImage(img, 0, 0)
+    const category =
+      selected.kind === 'Bottom' ? 'bottoms' : selected.kind === 'Dress' ? 'one-pieces' : 'tops'
+    state.textContent = 'Checking local Studio…'
+    let response = await studioRequest('start', job, {
+      person: original.toDataURL('image/jpeg', 0.95),
+      garment: c.toDataURL(),
+      category,
+      steps: Number(select('quality').value),
+    })
+    if (response.status === 409) throw Error('Another Studio job is running. Wait for it to finish.')
+    while (response.status === 202 && job === jobId) {
+      state.textContent = `Generating on this computer · ${Math.floor((performance.now() - start) / 1000)} seconds elapsed`
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      if (job !== jobId) return
+      response = await studioRequest('poll', job)
+    }
+    if (job !== jobId) return
+    if (response.status !== 200 || response.headers.get('content-type') !== 'image/png')
+      throw Error('Generation failed. Check Studio setup, weights and available memory.')
+    const output = await response.blob()
+    const result = await decode(output, 1600)
+    if (job !== jobId) return
+    generated = output
+    el('downloadResult').hidden = false
+    state.textContent = 'Generation complete.'
+    const images = [original, result].map((image, i) => {
+      const view = node('img')
+      view.alt = i ? 'Generated still' : 'Original'
+      view.src = image.toDataURL()
+      return view
+    })
+    el('stills').replaceChildren(...images)
+    el('resultNote').textContent =
+      'Original on the left, generated on the right. Check details before relying on this result.'
+  } catch (e) {
+    if (job === jobId) state.textContent = `${error(e)} You can still use the 2D fitting room.`
+  } finally {
+    if (jobId === job) {
+      jobId = ''
+      button('generate').disabled = false
+      el('cancelJob').hidden = true
+      field('result').disabled = false
+    }
+  }
 }

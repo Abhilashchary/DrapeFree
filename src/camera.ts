@@ -1,3 +1,4 @@
+import { JpegClip } from './avi.js'
 import { cameraError, deviceMode, type Point, smooth } from './core.js'
 import { canvas, context } from './files.js'
 
@@ -20,7 +21,7 @@ export class Camera {
   private timeout = 0
   private interval = 100
   private lastPaint = 0
-  private recording?: MediaRecorder
+  private recording?: MediaRecorder | JpegClip
   constructor(
     public out: HTMLCanvasElement,
     public status: HTMLElement,
@@ -62,7 +63,24 @@ export class Camera {
       return
     }
     if (!this.stream) return
-    const stream = this.out.captureStream(this.balanced ? 24 : 15)
+    const fallback = () => {
+      this.recording = new JpegClip(this.out, save, () => {
+        this.refresh()
+      })
+      this.notice('Recording a Motion JPEG clip. Use a player that supports AVI.')
+      this.refresh()
+    }
+    if (!window.MediaRecorder || !this.out.captureStream) {
+      fallback()
+      return
+    }
+    let stream: MediaStream
+    try {
+      stream = this.out.captureStream(this.balanced ? 24 : 15)
+    } catch {
+      fallback()
+      return
+    }
     const release = () =>
       stream.getTracks().forEach((t) => {
         t.stop()
@@ -73,6 +91,10 @@ export class Camera {
       this.recording = rec
       rec.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data)
+        if (chunks.reduce((size, b) => size + b.size, 0) > 64 * 1024 ** 2 && rec.state === 'recording') {
+          this.notice('Saving clip to release memory. Start a new recording to continue.')
+          rec.stop()
+        }
       }
       rec.onerror = () => {
         this.notice('Recording failed. Take a snapshot instead.')
@@ -80,6 +102,7 @@ export class Camera {
       }
       rec.onstop = () => {
         release()
+        if (this.recording === rec) this.recording = undefined
         if (chunks.length) save(new Blob(chunks, { type: rec.mimeType || chunks[0].type }))
         else this.notice('No frames recorded. Please try a longer recording.')
         this.refresh()
@@ -88,7 +111,7 @@ export class Camera {
       this.refresh()
     } catch {
       release()
-      this.notice('This browser cannot record the preview.')
+      fallback()
     }
   }
   private clearDetector() {
@@ -113,6 +136,8 @@ export class Camera {
     this.stream = undefined
     this.video.srcObject = null
     this.picture = undefined
+    this.frame.width = 1
+    this.frame.height = 1
   }
   sample() {
     this.stop()
@@ -167,6 +192,7 @@ export class Camera {
     }
   }
   configure() {
+    if (this.recordingNow) this.recording?.stop()
     this.clearDetector()
     cancelAnimationFrame(this.request)
     const live = !!this.stream

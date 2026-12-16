@@ -119,11 +119,17 @@
 <dialog id="comparison" aria-label="Compare outfits"><div class="split"><h2>Compare outfits</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div><div id="pair" class="row"></div></dialog>
 <dialog id="localAI" aria-label="Studio">
  <div class="split"><h2>Studio</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div>
- <p>Generate a still with the optional FASHN model on your computer. The separate Python tool needs about 2.3 GB of weights. It can be slow on CPU.</p>
- <p class="hint">Use a person photo and a flat-lay garment. Follow the Studio guide in the source repository. After generation, load the original with Use photo, then open the result here.</p>
+ <p>Generate a still with the optional FASHN model on your computer. The separate Python tool needs about 2.3 GB of weights. CPU generation may take many minutes.</p>
+ <p class="hint">Use a person photo and a flat-lay garment. See the <a href="https://github.com/Abhilashchary/DrapeFree/tree/feature/local-fitting-room/studio" target="_blank" rel="noopener noreferrer">Studio setup guide</a>. After generation, load the original with Use photo, then open the result here.</p>
+ <div id="localControls" hidden>
+  <p class="hint">This sends only the chosen photo and selected flat garment to your own computer at 127.0.0.1. Fit sliders and other layers are ignored. Keep this tab open.</p>
+  <label>Sampling steps<select id="quality"><option value="20">20 · Faster</option><option value="30">30 · Standard</option><option value="50">50 · Detailed</option></select></label>
+  <div class="row"><button class="accent" id="generate">Generate locally</button><button id="cancelJob" hidden>Cancel</button></div>
+  <p role="status" id="jobState"></p>
+ </div>
  <button id="savePiece">Download selected garment</button>
  <label>Compare a generated PNG with your photo<input type="file" accept="image/png" id="result"></label>
- <div id="stills" class="row"></div><small id="resultNote"></small>
+ <div id="stills" class="row"></div><small id="resultNote"></small><button id="downloadResult" hidden>Save result</button>
 </dialog>
 <div id="toast" role="status" hidden></div>
 </body>
