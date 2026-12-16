@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="326" height="502" viewBox="0 0 326 502">
+<defs>
+ <linearGradient id="fabric"><stop stop-color="#8e2432"/><stop offset=".18" stop-color="#c54f49"/><stop offset=".3" stop-color="#ea7970"/><stop offset=".42" stop-color="#c54f49"/><stop offset=".63" stop-color="#ea7970"/><stop offset=".87" stop-color="#c54f49"/><stop offset="1" stop-color="#8e2432"/></linearGradient>
+ <path id="cut" d="M123 4L54 22L33 46L2 205L49 216L75 110L73 168L39 486Q163 513 287 486L253 168L251 110L277 216L324 205L293 46L272 22L203 4Q163 70 123 4Z"/>
+ <pattern id="motif" patternUnits="userSpaceOnUse" width="34" height="38"><path fill="#ffe6bb" d="M14 14Q8 5 14 4Q20 5 14 14Q25 8 24 15Q23 20 14 14Q9 24 6 18Q1 12 14 14Z"/></pattern>
+</defs>
+<use href="#cut" fill="url(#fabric)" stroke="#8e2432" stroke-width="2"/>
+<use href="#cut" fill="url(#motif)"/><path d="M121 5Q163 78 205 5M163 43V153M45 471Q163 495 281 471M6 197L50 208M320 197L276 208" stroke="#ffe5a8" stroke-width="7" opacity="1" fill="none"/><circle cx="163" cy="57" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="84" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="111" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="138" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/>
+</svg>

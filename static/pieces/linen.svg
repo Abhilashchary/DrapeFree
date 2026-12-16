@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="326" height="253" viewBox="0 0 326 253">
+<defs>
+ <linearGradient id="fabric"><stop stop-color="#6c7a65"/><stop offset=".18" stop-color="#a2ac8d"/><stop offset=".3" stop-color="#c7cbac"/><stop offset=".42" stop-color="#a2ac8d"/><stop offset=".63" stop-color="#c7cbac"/><stop offset=".87" stop-color="#a2ac8d"/><stop offset="1" stop-color="#6c7a65"/></linearGradient>
+ <path id="cut" d="M123 3L55 21Q38 25 33 49L2 202L47 213L74 111L64 244Q163 258 262 244L252 111L279 213L324 202L293 49Q288 25 271 21L203 3Q192 48 163 48Q134 48 123 3Z"/>
+
+</defs>
+<use href="#cut" fill="url(#fabric)" stroke="#6c7a65" stroke-width="2"/>
+<path d="M55 26L73 103L93 126M271 26L253 103L235 122M68 232Q163 245 259 232M11 186L49 198M314 186L276 198" stroke="#30202a" stroke-width="2" opacity=".35" fill="none"/><path fill="#e0dbbe" stroke="#78806b" d="M122 3L103 13L124 68L163 47L202 68L223 13L204 3L163 46Z"/><path d="M163 46V251M177 87H232V134L203 145L177 134Z" stroke="#30202a" stroke-width="2" opacity=".35" fill="none"/><circle cx="163" cy="65" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="97" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="129" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="161" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="193" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/><circle cx="163" cy="225" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/>
+</svg>

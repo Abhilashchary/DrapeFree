@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "DrapeFree · Send to fitting room",
+  "version": "0.1.0",
+  "description": "Choose a public product image and review it in a local fitting room.",
+  "permissions": ["contextMenus", "storage"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{ "matches": ["http://127.0.0.1/*"], "js": ["receive.js"], "run_at": "document_idle" }]
+}

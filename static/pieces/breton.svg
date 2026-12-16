@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="326" height="253" viewBox="0 0 326 253">
+<defs>
+ <linearGradient id="fabric"><stop stop-color="#d1bfa7"/><stop offset=".18" stop-color="#f2e7d1"/><stop offset=".3" stop-color="#fffcf0"/><stop offset=".42" stop-color="#f2e7d1"/><stop offset=".63" stop-color="#fffcf0"/><stop offset=".87" stop-color="#f2e7d1"/><stop offset="1" stop-color="#d1bfa7"/></linearGradient>
+ <path id="cut" d="M123 3L55 21Q38 25 33 49L2 202L47 213L74 111L64 244Q163 258 262 244L252 111L279 213L324 202L293 49Q288 25 271 21L203 3Q192 48 163 48Q134 48 123 3Z"/>
+ <pattern id="bands" width="16" height="21" patternUnits="userSpaceOnUse" y="37"><path fill="#263954" d="M0 0H16V9H0Z"/></pattern>
+</defs>
+<use href="#cut" fill="url(#fabric)" stroke="#d1bfa7" stroke-width="2"/>
+<use href="#cut" fill="url(#bands)"/>
+<path fill="none" stroke="#203552" stroke-width="11" d="M120 4Q128 52 163 51Q198 52 206 4M4 197L47 208M320 197L279 208M66 238Q163 251 260 238"/><path d="M55 26L73 103L93 126M271 26L253 103L235 122M68 232Q163 245 259 232M11 186L49 198M314 186L276 198" stroke="#30202a" stroke-width="2" opacity=".35" fill="none"/>
+</svg>

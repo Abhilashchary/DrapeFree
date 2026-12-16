@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="356" height="504" viewBox="0 0 356 504">
+<defs>
+ <linearGradient id="fabric"><stop stop-color="#581638"/><stop offset=".18" stop-color="#9b2e4c"/><stop offset=".3" stop-color="#cf5265"/><stop offset=".42" stop-color="#9b2e4c"/><stop offset=".63" stop-color="#cf5265"/><stop offset=".87" stop-color="#9b2e4c"/><stop offset="1" stop-color="#581638"/></linearGradient>
+ <path id="cut" d="M101 3H255L354 484Q178 516 2 484Z"/>
+ <pattern id="print" patternUnits="userSpaceOnUse" width="32" height="41"><path fill="#ffd696" d="M12 10L16 2L20 10L16 18Z"/></pattern>
+</defs>
+<use href="#cut" fill="url(#fabric)" stroke="#581638" stroke-width="2"/>
+<use href="#cut" fill="url(#print)"/><path d="M100 10H256M8 465Q178 501 348 465M18 433Q178 469 338 433" stroke="#ffd892" stroke-width="12" opacity=".94" fill="none"/>
+</svg>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b8422d">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>DrapeFree · Private fitting room</title>
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./js/app.js"></script>
+</head>
+<body>
+<header>
+ <div class="bar">
+  <a class="brand" href="./"><img src="./icon-192.png" width="35" height="35" alt="">DrapeFree</a>
+  <nav aria-label="Workspace">
+   <button data-page="room" aria-current="page" data-icon="dress">Fitting room</button>
+   <button data-page="closet" data-icon="grid">Wardrobe</button>
+   <button data-page="stylist" data-icon="spark">Stylist</button>
+  </nav>
+  <div class="row"><span class="status" id="connection">On device</span><button class="icon" id="theme" aria-label="Toggle dark mode" data-icon="moon"></button><button class="icon" id="settings" aria-label="Settings" data-icon="gear"></button></div>
+ </div>
+</header>
+<main>
+<noscript>Enable JavaScript to run the local fitting room.</noscript>
+<section id="room">
+ <div class="heading">
+  <h1>Fitting room</h1>
+  <div class="row"><button id="save" data-icon="heart">Save outfit</button><button id="download" class="dark" data-icon="download">Snapshot</button></div>
+ </div>
+ <div class="layout">
+  <div class="preview">
+   <div class="stage" id="stage">
+    <canvas id="preview" width="800" height="1000" aria-label="Outfit preview. Drag to position the selected layer, or use the fit controls."></canvas>
+    <div class="overlay">
+     <span id="tracking" role="status">Sample model</span>
+     <div class="row">
+      <button id="before" class="icon" data-icon="compare" aria-pressed="false" aria-label="Compare with original" title="Compare with original"></button>
+      <button id="full" class="icon" data-icon="expand" aria-label="Toggle full screen"></button>
+     </div>
+    </div>
+    <div class="float row">
+     <button id="resetSource" hidden data-icon="back">Sample</button>
+     <button id="swap" hidden data-icon="switch">Flip</button>
+     <button id="record" hidden data-icon="record">Record</button>
+    </div>
+   </div>
+   <div class="sources row">
+    <button id="camera" class="accent" data-icon="camera">Start camera</button>
+    <button id="photo" data-icon="image">Use photo</button>
+   </div>
+   <small class="privacy" data-icon="lock">Photos and video stay on this device.</small>
+   <input id="photoFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+  </div>
+  <div class="panel">
+   <div class="split"><h2>Choose a piece</h2><button id="add" class="link" data-icon="plus">Add garment</button></div>
+   <div id="filters" class="tabs" role="group" aria-label="Garment categories"></div>
+   <div id="rack" class="grid"></div>
+   <div id="layers" class="row" aria-label="Worn layers"></div>
+   <div class="split divider"><h2>Adjust fit</h2><button class="link" data-icon="reset" id="reset">Reset</button></div>
+   <div id="sliders"></div>
+   <details><summary>Position, length &amp; color</summary><div id="more"></div></details>
+   <p class="hint">Drag the garment to move it. This 2D preview estimates placement and cannot predict size or fit.</p>
+  </div>
+ </div>
+</section>
+<section id="closet" hidden>
+ <div class="heading"><h1>Wardrobe</h1><button class="accent" id="addMore" data-icon="plus">Add garment</button></div>
+ <div class="split wrap tools"><input type="search" id="search" placeholder="Search pieces" aria-label="Search wardrobe"><select id="collections" aria-label="Filter by collection"></select>
+ <div class="row"><button id="export" data-icon="download">Back up</button><button id="restore" data-icon="upload">Restore</button><input hidden type="file" id="backupFile" accept=".json"></div></div>
+ <div class="grid library" id="library"></div>
+ <h2>Saved outfits</h2><p class="hint">Select a saved look to wear it. Compare any two on the same sample model.</p>
+ <div id="looks" class="grid library"></div>
+ <button id="compare" disabled>Compare selected looks</button>
+</section>
+<section id="stylist" hidden>
+ <div class="heading"><h1>Stylist</h1></div>
+ <p>Get suggestions from your wardrobe using color and occasion rules.</p>
+ <div class="row wrap tools">
+  <label>Occasion<select id="occasion"><option>Everyday</option><option>Work</option><option>Festive</option></select></label>
+  <label>Season<select id="season"><option>Warm</option><option>Cool</option></select></label>
+  <label>Palette<select id="palette"><option>Any</option><option>Muted</option><option>Colorful</option></select></label>
+ </div>
+ <div id="ideas" class="grid"></div>
+</section>
+</main>
+<footer>Try anything. Pay nothing. Stay private. <button class="link" id="studio">Studio · local AI</button></footer>
+<dialog id="prefs" aria-labelledby="prefsTitle">
+ <div class="split"><h2 id="prefsTitle">Settings</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div>
+ <label>Processing<select id="mode"><option>Auto</option><option>Lite</option><option>Balanced</option></select></label>
+ <label class="row"><input type="checkbox" id="follow" checked>Follow body landmarks</label>
+ <p class="hint" id="hardware"></p>
+ <p id="offline" role="status">Preparing offline files…</p>
+ <p class="hint">Lite reduces resolution and frame rate. Balanced adds forearm masking. Tracking uses local CPU inference and requires a compatible browser.</p>
+ <button id="erase" class="danger">Clear local wardrobe and settings</button>
+</dialog>
+<dialog id="importer" aria-labelledby="importTitle">
+ <div class="split"><h2 id="importTitle">Add a garment</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div>
+ <p class="hint">Choose a flat garment on a plain background or a transparent cutout. You can also drop or paste an image.</p>
+ <input id="pieceFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose garment image">
+ <div id="editing" hidden>
+  <img id="processed" alt="Garment cutout preview">
+  <label>Remove background<input type="range" id="threshold" min="0" max="165" value="45"></label>
+  <small>Set to zero to keep the background.</small>
+  <label>Name<input id="pieceName" maxlength="50"></label>
+  <div class="row"><label>Category<select id="kind"></select></label><label>Collection<input id="collection" value="My pieces" maxlength="50"></label></div>
+  <button id="importPiece" class="accent">Add &amp; try on</button>
+ </div>
+ <p class="error" role="alert" id="fileError"></p>
+</dialog>
+<dialog id="outfit" aria-labelledby="outfitTitle">
+ <div class="split"><h2 id="outfitTitle">Save outfit</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div>
+ <label>Outfit name<input maxlength="50" id="lookName"></label><label>Plan for a day (optional)<input id="day" type="date"></label>
+ <button id="saveLook" class="accent">Save to wardrobe</button>
+</dialog>
+<dialog id="comparison" aria-label="Compare outfits"><div class="split"><h2>Compare outfits</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div><div id="pair" class="row"></div></dialog>
+<dialog id="localAI" aria-label="Studio">
+ <div class="split"><h2>Studio</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div>
+ <p>Generate a still with the optional FASHN model on your computer. The separate Python tool needs about 2.3 GB of weights. It can be slow on CPU.</p>
+ <p class="hint">Use a person photo and a flat-lay garment. Follow the Studio guide in the source repository. After generation, load the original with Use photo, then open the result here.</p>
+ <button id="savePiece">Download selected garment</button>
+ <label>Compare a generated PNG with your photo<input type="file" accept="image/png" id="result"></label>
+ <div id="stills" class="row"></div><small id="resultNote"></small>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
