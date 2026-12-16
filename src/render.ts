@@ -35,6 +35,7 @@ export function anchors(points: Point[], w: number, h: number, sample: boolean) 
 export class Renderer {
   images = new Map<string, HTMLImageElement>()
   mask = canvas(1, 1)
+  private patterns = new WeakMap<HTMLImageElement, Sleeves>()
   constructor(public output: HTMLCanvasElement) {}
   async prepare(pieces: Piece[]) {
     for (const p of pieces) {
@@ -53,6 +54,7 @@ export class Renderer {
     pieces: Piece[],
     layers: Layer[],
     balanced: boolean,
+    motion = false,
   ) {
     const ctx = context(this.output)
     const { width: w, height: h } = this.output
@@ -98,6 +100,21 @@ export class Renderer {
       ctx.rotate(a.angle)
       ctx.globalAlpha = layer.opacity / 100
       if (layer.hue) ctx.filter = `hue-rotate(${layer.hue}deg)`
+      let texture: HTMLImageElement | HTMLCanvasElement = img
+      if (motion && points.length && ['breton', 'linen', 'jacket', 'kurta', 'tee'].includes(p.id)) {
+        const pattern = this.patterns.get(img) ?? separate(img)
+        this.patterns.set(img, pattern)
+        texture = pattern.body
+        for (const side of [-1, 1]) {
+          const x = side * width * 0.302,
+            y = top + (height * 39) / img.naturalHeight
+          ctx.save()
+          ctx.translate(x, y)
+          ctx.rotate(sleeveAngle(points, side, w, h, a.angle))
+          ctx.drawImage(pattern.arms[side === -1 ? 0 : 1], -width / 2 - x, top - y, width, height)
+          ctx.restore()
+        }
+      }
       // Each horizontal mesh strip interpolates between shoulder and hip anchors.
       const strips = points.length ? (balanced ? 32 : 10) : 1
       for (let i = 0; i < strips; i++) {
@@ -107,7 +124,7 @@ export class Renderer {
         const stretch = width * (1 + (a.waist - 1) * f)
         const x = a.lean * f
         ctx.drawImage(
-          img,
+          texture,
           0,
           t * img.naturalHeight,
           img.naturalWidth,
@@ -120,7 +137,13 @@ export class Renderer {
       }
       ctx.restore()
     }
-    if (!balanced || !points.length) return
+    if (!balanced || !points.length) {
+      if (this.mask.width > 1) {
+        this.mask.width = 1
+        this.mask.height = 1
+      }
+      return
+    }
     // Only restore confident forearms moving in front of the body.
     const mask = this.mask
     if (mask.width !== w || mask.height !== h) {
@@ -155,4 +178,46 @@ export class Renderer {
     m.restore()
     ctx.drawImage(mask, 0, 0)
   }
+}
+
+type Sleeves = { body: HTMLCanvasElement; arms: HTMLCanvasElement[] }
+// These seams are defined only for the matching original SVG patterns.
+// Arbitrary product uploads stay on the torso mesh to avoid slicing their prints.
+function separate(img: HTMLImageElement): Sleeves {
+  const w = img.naturalWidth,
+    h = img.naturalHeight
+  const body = canvas(w, h)
+  const center = context(body)
+  center.drawImage(img, 0, 0)
+  const arms = [-1, 1].map((side) => {
+    const arm = canvas(w, h),
+      ctx = context(arm)
+    const u = (x: number) => (side === -1 ? x : w - x)
+    const path = new Path2D()
+    path.moveTo(u(0), 0)
+    path.lineTo(u(70), 0)
+    path.lineTo(u(74), 109)
+    path.lineTo(u(57), 194)
+    path.lineTo(u(55), 236)
+    path.lineTo(u(0), 236)
+    path.closePath()
+    center.globalCompositeOperation = 'destination-out'
+    center.fill(path)
+    ctx.clip(path)
+    ctx.drawImage(img, 0, 0)
+    return arm
+  })
+  return { body, arms }
+}
+export function sleeveAngle(points: Point[], side: number, w: number, h: number, angle: number) {
+  const left = points[11].x < points[12].x ? 11 : 12
+  const i = side === -1 ? left : 23 - left
+  const from = points[i],
+    to = points[i + 2]
+  if ((to.visibility ?? 0) < 0.6 || (from.visibility ?? 0) < 0.6) return 0
+  const dx = (to.x - from.x) * w,
+    dy = (to.y - from.y) * h
+  if (Math.hypot(dx, dy) < 0.025 * h) return 0
+  const difference = Math.atan2(dy, dx) - angle - Math.atan2(1, side * 0.19)
+  return Math.max(-2.65, Math.min(2.65, Math.atan2(Math.sin(difference), Math.cos(difference))))
 }

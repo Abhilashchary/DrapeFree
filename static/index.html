@@ -90,11 +90,11 @@
 <footer>Try anything. Pay nothing. Stay private. <button class="link" id="studio">Studio · local AI</button></footer>
 <dialog id="prefs" aria-labelledby="prefsTitle">
  <div class="split"><h2 id="prefsTitle">Settings</h2><button data-close class="icon" data-icon="x" aria-label="Close"></button></div>
- <label>Processing<select id="mode"><option>Auto</option><option>Lite</option><option>Balanced</option></select></label>
+ <label>Processing<select id="mode"><option>Auto</option><option>Lite</option><option>Balanced</option><option value="Motion">Motion · 2D experiment</option></select></label>
  <label class="row"><input type="checkbox" id="follow" checked>Follow body landmarks</label>
  <p class="hint" id="hardware"></p>
  <p id="offline" role="status">Preparing offline files…</p>
- <p class="hint">Lite reduces resolution and frame rate. Balanced adds forearm masking. Tracking uses local CPU inference and requires a compatible browser.</p>
+ <p class="hint">Lite reduces resolution and frame rate. Balanced adds forearm masking. Motion predicts short movements and rotates sleeves on sample tops. All three use 2D cutouts. Tracking uses local CPU inference and requires a compatible browser.</p>
  <button id="erase" class="danger">Clear local wardrobe and settings</button>
 </dialog>
 <dialog id="importer" aria-labelledby="importTitle">

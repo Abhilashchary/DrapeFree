@@ -137,3 +137,19 @@ test('worker cache contains matching digests for all offline assets', async () =
       hash,
     )
 })
+test('experimental motion follows outward elbows and bounds prediction', async () => {
+  const { sleeveAngle } = await import('../dist/js/render.js')
+  const { project } = await import('../dist/js/core.js')
+  const pose = Array.from({ length: 33 }, () => ({ x: 0.4, y: 0.4, visibility: 1 }))
+  pose[12].x = 0.6
+  pose[13].x = 0.2
+  pose[14].x = 0.8
+  assert.ok(sleeveAngle(pose, -1, 800, 1000, 0) > 1)
+  assert.ok(sleeveAngle(pose, 1, 800, 1000, 0) < -1)
+  pose[14].visibility = 0.03
+  assert.equal(sleeveAngle(pose, 1, 800, 1000, 0), 0)
+  const a = [{ x: 0, y: 0 }],
+    b = [{ x: 0.04, y: 0 }]
+  assert.ok(project(a, b, 100, 95)[0].x < 0.063)
+  assert.equal(project(a, b, 100, 400), b)
+})

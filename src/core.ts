@@ -191,3 +191,15 @@ export function cameraError(e: unknown) {
     return 'No matching camera found. Try another camera or choose a photo.'
   return 'Camera unavailable. Close other camera apps, use HTTPS or localhost, or choose a photo.'
 }
+
+// Predict only a fraction of one observed interval. Velocity is bounded to
+// prevent large jumps from continuing after fast turns or a lost detection.
+export function project(prev: Point[], now: Point[], elapsed: number, age: number) {
+  if (!prev.length || elapsed <= 0 || elapsed > 350 || age > 200) return now
+  const factor = Math.min(0.55, age / elapsed)
+  return now.map((p, i) => {
+    const old = prev[i]
+    if (!old || Math.hypot(p.x - old.x, p.y - old.y) > 0.07) return p
+    return { ...p, x: p.x + (p.x - old.x) * factor, y: p.y + (p.y - old.y) * factor }
+  })
+}

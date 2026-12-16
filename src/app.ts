@@ -102,10 +102,11 @@ function paint() {
     camera.source,
     camera.mirror,
     camera.sampleMode,
-    camera.pose,
+    camera.displayPose,
     all(),
     compare ? [] : layers,
     camera.balanced,
+    camera.mode === 'Motion',
   )
 }
 function refresh() {
@@ -645,7 +646,7 @@ function settings() {
   const ok = typeof WebAssembly === 'object' && typeof Worker === 'function' && 'OffscreenCanvas' in window
   const available = !!navigator.mediaDevices?.getUserMedia
   el('hardware').textContent =
-    `${camera.balanced ? 'Balanced' : 'Lite'} active · ${navigator.hardwareConcurrency ?? 'unknown'} logical cores · ${available ? 'Camera API available' : 'Camera API unavailable'} · ${ok ? 'Pose APIs available' : 'Use manual fit'}`
+    `${camera.mode === 'Motion' ? 'Motion 2D' : camera.balanced ? 'Balanced' : 'Lite'} active · ${navigator.hardwareConcurrency ?? 'unknown'} logical cores · ${available ? 'Camera API available' : 'Camera API unavailable'} · ${ok ? 'Pose APIs available' : 'Use manual fit'}`
 }
 function preferences() {
   try {
@@ -765,7 +766,7 @@ async function cacheApp() {
 async function boot() {
   try {
     const p = JSON.parse(localStorage.getItem('drapefree') ?? '{}')
-    camera.mode = ['Auto', 'Lite', 'Balanced'].includes(p.mode) ? p.mode : 'Auto'
+    camera.mode = ['Auto', 'Lite', 'Balanced', 'Motion'].includes(p.mode) ? p.mode : 'Auto'
     select('mode').value = camera.mode
     camera.follow = p.follow !== false
     field('follow').checked = camera.follow

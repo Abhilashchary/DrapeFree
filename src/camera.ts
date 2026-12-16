@@ -1,5 +1,5 @@
 import { JpegClip } from './avi.js'
-import { cameraError, deviceMode, type Point, smooth } from './core.js'
+import { cameraError, deviceMode, type Point, project, smooth } from './core.js'
 import { canvas, context } from './files.js'
 
 export class Camera {
@@ -17,6 +17,13 @@ export class Camera {
   private busy = false
   private last = 0
   private lastGood = 0
+  private prior: Point[] = []
+  private elapsed = 0
+  get displayPose() {
+    return this.mode === 'Motion' && this.stream
+      ? project(this.prior, this.pose, this.elapsed, performance.now() - this.lastGood)
+      : this.pose
+  }
   private request = 0
   private timeout = 0
   private interval = 100
@@ -48,6 +55,7 @@ export class Camera {
     return !!this.stream && this.facing === 'user'
   }
   get balanced() {
+    if (this.mode === 'Motion') return true
     const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
     return (
       (this.mode === 'Auto' ? deviceMode(navigator.hardwareConcurrency ?? 2, memory) : this.mode) ===
@@ -121,6 +129,7 @@ export class Camera {
     clearTimeout(this.timeout)
     this.pose = []
     this.lastGood = 0
+    this.prior = []
     this.last = 0
     this.interval = 100
   }
@@ -219,10 +228,12 @@ export class Camera {
           this.interval = Math.max(this.balanced ? 65 : 120, e.data.ms * 1.3)
           const time = performance.now()
           if (pts.length && (pts[11].visibility ?? 0) > 0.4 && (pts[12].visibility ?? 0) > 0.4) {
+            this.prior = this.pose
+            this.elapsed = time - this.lastGood
             this.pose = smooth(this.pose, pts, this.balanced ? 0.57 : 0.7)
             this.lastGood = time
             this.status.textContent = live
-              ? `Tracking · ${this.balanced ? 'Balanced' : 'Lite'}`
+              ? `Tracking · ${this.mode === 'Motion' ? 'Motion 2D' : this.balanced ? 'Balanced' : 'Lite'}`
               : 'Pose detected'
           } else if (!live || time - this.lastGood > 400) {
             this.pose = []
@@ -270,9 +281,15 @@ export class Camera {
     const { width: w, height: h } = this.out
     const scale = Math.min(1, (this.balanced ? 512 : 320) / Math.max(w, h))
     const c = this.frame
-    c.width = Math.max(1, Math.round(w * scale))
-    c.height = Math.max(1, Math.round(h * scale))
+    const targetWidth = Math.max(1, Math.round(w * scale)),
+      targetHeight = Math.max(1, Math.round(h * scale))
+    if (c.width !== targetWidth || c.height !== targetHeight) {
+      c.width = targetWidth
+      c.height = targetHeight
+    }
     const ctx = context(c)
+    ctx.resetTransform()
+    ctx.clearRect(0, 0, c.width, c.height)
     if (this.mirror) {
       ctx.translate(c.width, 0)
       ctx.scale(-1, 1)
