@@ -24,6 +24,8 @@ jobs:
       - run: npm run check
         env:
           CROSS_BROWSER: '1'
+      - name: Load the unpacked extension in Chromium
+        run: node scripts/check-extension.mjs
       - name: Check offline CPU pose on public test fixture
         run: |
           curl --retry 2 --fail --location https://storage.googleapis.com/mediapipe-assets/pose.jpg -o .cache/pose-sample.jpg

@@ -153,3 +153,66 @@ test('experimental motion follows outward elbows and bounds prediction', async (
   assert.ok(project(a, b, 100, 95)[0].x < 0.063)
   assert.equal(project(a, b, 100, 400), b)
 })
+
+test('extension binds a context click to one top-level loopback tab and consumes its token', async (t) => {
+  const listeners = {}
+  const listen = (name) => ({
+    addListener(fn) {
+      listeners[name] = fn
+    },
+  })
+  const memory = {}
+  let opened
+  globalThis.chrome = {
+    runtime: { onInstalled: listen('install'), onMessage: listen('message') },
+    contextMenus: {
+      onClicked: listen('click'),
+      create(info) {
+        assert.deepEqual(info.contexts, ['image'])
+      },
+    },
+    tabs: {
+      create({ url }) {
+        opened = url
+      },
+    },
+    storage: {
+      session: {
+        async get() {
+          return { ...memory }
+        },
+        async set(item) {
+          Object.assign(memory, item)
+        },
+        async remove(key) {
+          delete memory[key]
+        },
+      },
+    },
+  }
+  t.after(() => {
+    delete globalThis.chrome
+  })
+  const mock = t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response('sample', { headers: { 'Content-Type': 'image/png' } }),
+  )
+  await import('../extension/background.js')
+  listeners.install()
+  await listeners.click({ menuItemId: 'drapefree', srcUrl: 'https://shop.example/product.png' })
+  assert.match(opened, /^http:\/\/127.0.0.1:4173\/#import=/)
+  const token = memory.pending.token
+  assert.equal(
+    listeners.message({ token }, { frameId: 1, url: opened }, () => assert.fail()),
+    undefined,
+  )
+  assert.equal(
+    listeners.message({ token }, { frameId: 0, url: `${opened}x` }, () => assert.fail()),
+    undefined,
+  )
+  const get = () => new Promise((ok) => listeners.message({ token }, { frameId: 0, url: opened }, ok))
+  assert.deepEqual(await get(), { type: 'image/png', data: btoa('sample') })
+  assert.deepEqual(await get(), { error: true })
+  assert.equal(mock.mock.calls.length, 1)
+})
