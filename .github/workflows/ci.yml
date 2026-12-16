@@ -1,0 +1,35 @@
+name: Test DrapeFree
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.24.0'
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run check
+        env:
+          CROSS_BROWSER: '1'
+      - name: Check offline CPU pose on public test fixture
+        run: |
+          curl --retry 2 --fail --location https://storage.googleapis.com/mediapipe-assets/pose.jpg -o .cache/pose-sample.jpg
+          BENCH=1 npm run test:browser
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow==13.0.0
+      - run: python studio/test_studio.py -v
