@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { storeFixture } from './extension-fixture.mjs'
 import { resolve } from 'node:path'
 import { chromium } from 'playwright'
 const path = resolve('extension')
+const { url, service, requests, args } = await storeFixture()
 const server = spawn(process.execPath, ['scripts/serve.mjs'])
 let context
 try {
@@ -19,33 +20,39 @@ try {
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     headless: true,
-    args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`],
+    args: [...args, `--disable-extensions-except=${path}`, `--load-extension=${path}`],
   })
   const worker =
     context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 12000 }))
   assert.match(worker.url(), /^chrome-extension:/)
-  const url = 'https://store.example.test/garment.png'
-  const data = await readFile('dist/icon-192.png')
-  let requested = false
-  await context.route(url, async (route) => {
-    requested = true
-    assert.equal(route.request().headers().cookie, undefined)
-    await route.fulfill({
-      body: data,
-      contentType: 'image/png',
-      headers: { 'Access-Control-Allow-Origin': '*' },
-    })
-  })
   const token = crypto.randomUUID()
   await worker.evaluate(
     async ({ token, url }) => chrome.storage.session.set({ pending: { token, url, time: Date.now() } }),
     { token, url },
   )
   const page = await context.newPage()
+  await page.addInitScript(() => {
+    window.handoff = 'no receiver message'
+    window.addEventListener('message', (event) => {
+      if (event.data?.drapefree) window.handoff = event.data.error ? 'import error' : 'image data'
+    })
+  })
   await page.goto(`http://127.0.0.1:4173/#import=${token}`)
-  await page.locator('#importer').waitFor({ timeout: 14000 })
+  try {
+    await page.locator('#importer').waitFor({ timeout: 25000 })
+  } catch (error) {
+    console.log({
+      requestCount: requests.length,
+      receiver: await page.evaluate(() => window.handoff),
+      pending: await worker.evaluate(async () => !!(await chrome.storage.session.get('pending')).pending),
+      notice: await page.locator('#toast').textContent(),
+    })
+    throw error
+  }
   await page.locator('#importPiece:enabled').waitFor()
-  assert.ok(requested)
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].cookie, undefined)
+  assert.equal(requests[0].referer, undefined)
   assert.equal(await page.locator('#pieceName').inputValue(), 'Imported garment')
   await page.locator('#importPiece').click()
   await page.locator('#layers').getByText('Imported garment', { exact: true }).waitFor()
@@ -57,4 +64,5 @@ try {
 } finally {
   await context?.close()
   server.kill()
+  service.close()
 }

@@ -293,3 +293,73 @@ test('public app has no generation endpoint, manual comparison works', async ({ 
   await page.keyboard.press('Escape')
   await expect(page.locator('#stills img')).toHaveCount(0)
 })
+
+test('late permission after cancellation immediately releases the camera', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.permissionRequests = 0
+    window.releasedTracks = 0
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia() {
+          window.permissionRequests++
+          return new Promise((resolve) => {
+            window.grant = () => resolve({ getTracks: () => [{ stop: () => window.releasedTracks++ }] })
+          })
+        },
+      },
+    })
+  })
+  await boot(page)
+  expect(await page.evaluate(() => window.permissionRequests)).toBe(0)
+  await page.click('#camera')
+  await expect(page.locator('#camera')).toHaveText('Cancel')
+  await page.click('#camera')
+  await page.evaluate(() => window.grant())
+  await expect.poll(() => page.evaluate(() => window.releasedTracks)).toBe(1)
+  await expect(page.locator('#camera')).toHaveText('Start camera')
+  await expect(page.locator('#record')).toBeHidden()
+  await expect(page.locator('#tracking')).toHaveText('Sample model')
+})
+
+test('blocked storage still permits a portable session backup', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new DOMException('Storage blocked', 'SecurityError')
+      },
+    })
+  })
+  await boot(page)
+  await upload(page)
+  await expect(page.locator('#toast')).toContainText('Changes are temporary')
+  await page.click('[data-page=closet]')
+  const pending = page.waitForEvent('download')
+  await page.click('#export')
+  const file = await pending
+  const data = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(data.items[0].name).toBe('Summer kurti')
+  expect(data.items[0].data).toMatch(/^data:image\/png;base64,/)
+  await page.reload()
+  await expect(page.locator('#rack button')).toHaveCount(9)
+})
+
+test('keyboard controls and accessible names work without native full screen', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined })
+  })
+  await boot(page)
+  for (const button of await page.locator('button:visible').all()) {
+    await expect(button).toHaveAccessibleName(/\S/)
+  }
+  await page.getByRole('button', { name: 'Toggle full screen' }).press('Enter')
+  await expect(page.locator('#stage')).toHaveClass(/large/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#stage')).not.toHaveClass(/large/)
+  await page.getByRole('button', { name: 'Settings' }).press('Enter')
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await expect(settings).toBeVisible()
+  await settings.getByRole('checkbox', { name: 'Follow body landmarks' }).press('Space')
+  await expect(page.locator('#follow')).not.toBeChecked()
+  await page.keyboard.press('Escape')
+  await expect(settings).toBeHidden()
+})
