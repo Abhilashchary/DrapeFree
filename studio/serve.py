@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from generate import checked_image, run
+from isolation import isolate_inference
 
 HOST = "127.0.0.1:4174"
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -31,6 +32,7 @@ def unpack(value):
 
 def generate(send, payload):
     try:
+        isolate_inference()
         image = run(unpack(payload["person"]), unpack(payload["garment"]), payload["category"], payload["steps"], 42)
         buf = io.BytesIO()
         image.save(buf, format="PNG")

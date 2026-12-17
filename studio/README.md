@@ -4,7 +4,7 @@ Studio generates one image at a time with FASHN VTON 1.5. The default PWA never 
 
 ## Install once
 
-The reproducible target is x86-64 Linux, CPython 3.12 and CPU wheels. Plan for several GB of disk and ample free RAM. About 2.29 GB is model data alone. Start with 16 GB system RAM if possible, close other heavy apps, and expect long waits on CPU. This is planning guidance, not a measured minimum. Windows, macOS, ARM, CUDA and other torch builds need their own validation. No phone needs to install Studio.
+The target is x86-64 Linux with libseccomp.so.2 (libseccomp2 on Ubuntu), CPython 3.12 and CPU wheels. Inference requires the Linux network filter. The browser app runs independently. Plan for several GB of disk and ample free RAM. About 2.29 GB is model data alone. Start with 16 GB system RAM if possible, close other heavy apps, and expect long waits on CPU. This is planning guidance, not a measured minimum. Studio does not currently run natively on Windows or macOS. ARM, CUDA and other torch builds are unverified. No phone needs to install Studio.
 
 From the repository root after building the PWA, use a fresh virtual environment. Install the two CPU wheels from PyTorch's own index first. The second step resolves the remaining exact pins from PyPI.
 
@@ -28,7 +28,7 @@ python studio/serve.py
 
 Open [the Studio server](http://127.0.0.1:4174/) on **this same computer**. The exact address matters for access control. This is a separate browser origin from the normal preview. Use a wardrobe backup to move pieces between origins. Choose **Use photo**, import or select one garment, then open **Studio · local AI** at the bottom. Set steps and choose **Generate locally**. One selected item is sent to the process on your own computer along with a resized copy of your photo. Only that local button sends an image to the loopback service. The remote public demo cannot call it.
 
-The first run checks weights and initializes a child process. Keep the tab active during the run. Closing the dialog requests cancellation. The server stops jobs after five minutes without a status poll. A successful poll consumes the in-memory result. Save the PNG before closing the dialog. If Studio runs out of memory, quit the server and use the standard PWA. Stop the server with Ctrl+C. Do not expose this single-user utility through a public address, reverse proxy or tunnel. See [security notes](../SECURITY.md).
+The server creates a fresh child for each job. The child blocks new sockets before loading the model, turns off ONNX Runtime telemetry and verifies its weights. A failed filter setup cancels inference. The CLI installs the same filter. Keep the tab active during the run. Closing the dialog requests cancellation. The server stops jobs after five minutes without a status poll. A successful poll consumes the in-memory result. Save the PNG before closing the dialog. If Studio runs out of memory, quit the server and use the standard PWA. Stop the server with Ctrl+C. Do not expose this single-user utility through a public address, reverse proxy or tunnel. See [security notes](../SECURITY.md).
 
 ## Use files directly
 

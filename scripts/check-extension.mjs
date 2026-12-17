@@ -44,6 +44,7 @@ try {
   const page = await context.newPage()
   await page.goto(`http://127.0.0.1:4173/#import=${token}`)
   await page.locator('#importer').waitFor({ timeout: 14000 })
+  await page.locator('#importPiece:enabled').waitFor()
   assert.ok(requested)
   assert.equal(await page.locator('#pieceName').inputValue(), 'Imported garment')
   await page.locator('#importPiece').click()

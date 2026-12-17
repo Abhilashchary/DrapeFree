@@ -5,6 +5,7 @@ import sys
 import time
 from pathlib import Path
 
+from isolation import isolate_inference
 from prepare import ROOT, ensure_files
 
 
@@ -27,7 +28,8 @@ def checked_image(source):
 
 def run(person, garment, category, steps, seed):
     ensure_files()
-    os.environ["HF_HUB_OFFLINE"] = "1"
+    import onnxruntime
+    onnxruntime.disable_telemetry_events()
     os.environ["MPLCONFIGDIR"] = str(ROOT / "mpl")
     sys.path.insert(0, str(ROOT / "source"))
     from fashn_vton import TryOnPipeline
@@ -48,6 +50,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.output.suffix.lower() != ".png" or args.output.exists():
         parser.error("Choose a new .png output path")
+    isolate_inference()
     start = time.monotonic()
     result = run(read_image(args.person), read_image(args.garment), args.category, args.steps, args.seed)
     with args.output.open("xb") as out:

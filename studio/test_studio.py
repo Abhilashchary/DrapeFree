@@ -3,6 +3,8 @@ import base64
 import http.client
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -47,6 +49,27 @@ class StudioTest(unittest.TestCase):
         body = res.read()
         conn.close()
         return res.status, body
+
+    def test_model_worker_cannot_open_sockets(self):
+        subprocess.run([sys.executable, "-c", """
+from isolation import isolate_inference
+import errno, socket, threading
+
+isolate_inference()
+blocked = []
+def check():
+    for family in (socket.AF_INET, socket.AF_INET6, socket.AF_UNIX):
+        try:
+            socket.socket(family).close()
+        except PermissionError as error:
+            if error.errno == errno.EPERM:
+                blocked.append(family)
+check()
+worker = threading.Thread(target=check)
+worker.start()
+worker.join()
+assert len(blocked) == 6, blocked
+"""], cwd=Path(__file__).resolve().parent, check=True)
 
     def test_checksums_and_image_validation(self):
         with tempfile.TemporaryDirectory() as folder:
