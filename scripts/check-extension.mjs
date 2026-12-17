@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { spawn } from 'node:child_process'
 import { storeFixture } from './extension-fixture.mjs'
 import { resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright'
 const path = resolve('extension')
 const { url, service, requests, args } = await storeFixture()
@@ -27,12 +28,16 @@ try {
   const worker =
     context.serviceWorkers().find(isImporter) ??
     (await context.waitForEvent('serviceworker', { predicate: isImporter, timeout: 12000 }))
-  const name = await worker.evaluate(async () => {
-    const deadline = Date.now() + 5000
-    while (!globalThis.chrome?.storage?.session && Date.now() < deadline)
-      await new Promise((resolve) => setTimeout(resolve, 50))
-    return chrome.runtime.getManifest().name
-  })
+  // Playwright exposes the service worker while its global scope is still
+  // initializing. Even timers can be unavailable inside it at this point.
+  let name
+  const deadline = Date.now() + 10000
+  while (!name && Date.now() < deadline) {
+    await delay(100)
+    name = await worker.evaluate(() =>
+      globalThis.chrome?.storage?.session ? globalThis.chrome.runtime.getManifest().name : undefined,
+    )
+  }
   assert.equal(name, 'DrapeFree · Send to fitting room')
   const token = crypto.randomUUID()
   await worker.evaluate(
