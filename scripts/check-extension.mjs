@@ -22,9 +22,18 @@ try {
     headless: true,
     args: [...args, `--disable-extensions-except=${path}`, `--load-extension=${path}`],
   })
+  const isImporter = (worker) =>
+    worker.url().startsWith('chrome-extension://') && new URL(worker.url()).pathname === '/background.js'
   const worker =
-    context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 12000 }))
-  assert.match(worker.url(), /^chrome-extension:/)
+    context.serviceWorkers().find(isImporter) ??
+    (await context.waitForEvent('serviceworker', { predicate: isImporter, timeout: 12000 }))
+  const name = await worker.evaluate(async () => {
+    const deadline = Date.now() + 5000
+    while (!globalThis.chrome?.storage?.session && Date.now() < deadline)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    return chrome.runtime.getManifest().name
+  })
+  assert.equal(name, 'DrapeFree · Send to fitting room')
   const token = crypto.randomUUID()
   await worker.evaluate(
     async ({ token, url }) => chrome.storage.session.set({ pending: { token, url, time: Date.now() } }),
