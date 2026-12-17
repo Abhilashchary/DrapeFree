@@ -1,6 +1,8 @@
 # Studio on your own computer
 
-Studio generates one image at a time with FASHN VTON 1.5. The default PWA never contacts a Python service. Use a front-facing, clothed adult photo with consent and a **flat-lay garment** on a plain background. Use only images you may process. This path does not accept a product model as the garment. Faces, logos, colors, body shape and patterns may change. The result is an estimate, not a size prediction.
+Studio generates one image at a time with FASHN VTON 1.5. The default PWA never contacts a Python service. Use a front-facing, clothed adult photo with consent and a **flat-lay garment** on a plain background. Use only images you may process. The adapter treats every garment as a flat lay. It cannot parse or mask a second wearer. Faces, logos, colors, body shape and patterns may change. The result is an estimate, not a size prediction.
+
+An [eight-step CLI run](../docs/BENCHMARKS.md) took about 34 minutes on one shared CPU host. The UI offers 20–50 steps and can take considerably longer. Test the CLI with a small step count before committing to a long session.
 
 ## Install once
 

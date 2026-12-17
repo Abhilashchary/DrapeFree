@@ -29,6 +29,30 @@ The development host reported an AMD EPYC 7763, nine visible logical CPUs and ab
 
 The three downloaded model files total 2,294,813,897 bytes. The auxiliary source archive, Python, wheels, native libraries and working memory are additional. Studio is intended for still images only. Use [the installation guide](../studio/README.md). The initial 20-step evaluation on an earlier dependency set stopped after step 17 during a session interruption. No result or successful timing is attributed to that attempt.
 
+### Completed CPU inference
+
+A separate run on the pinned release stack produced a decodable 576 × 864 RGB PNG (524,607 bytes). The CLI measured **2,055.7 seconds, about 34 minutes 16 seconds**, from input processing through PNG output, including integrity checks and model initialization. The sampler reported 32 minutes 55 seconds. This was one run on the Linux development host described above. Other tests shared the machine. The inference process had socket restrictions enabled and used float32, CPython 3.12, torch 2.14.1+cpu, torchvision 0.29.1+cpu, ONNX Runtime 1.32.0 and eight OpenMP threads.
+
+We used the two [upstream example files](https://github.com/fashn-AI/fashn-vton-1.5/tree/194a30deb69ebf9acc445a13a8695a0d85aa16ea/examples/data) in the verified archive, category tops, seed 42 and the eight-step CLI path. The adapter always runs in flat-lay, segmentation-free mode. **The example garment shows a shirt on a second person.** This is an out-of-scope stress case. It establishes that the real pipeline completed, not the quality of the recommended flat-lay input, an on-model parsing capability or a production quality level. The 20, 30 and 50-step UI presets remain unmeasured.
+
+On visual review the white shirt became black with recognizable chest lettering. The seated pose, hat and general scene remained recognizable. The output altered the belt and waist area, tattoos, fingers, facial texture and background details. No identity, size or logo accuracy guarantee follows. Neither input nor output is distributed here. To reproduce after [Studio installation](../studio/README.md), use the following commands with a new PNG output path.
+
+~~~sh
+export OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=1
+python - <<'PYTHON'
+from pathlib import Path
+from zipfile import ZipFile
+from studio.prepare import REV, ROOT, ensure_files
+ensure_files()
+with ZipFile(ROOT / "fashn.zip") as archive:
+    for name in ("model.webp", "garment.webp"):
+        with (ROOT / name).open("xb") as out:
+            out.write(archive.read(f"fashn-vton-1.5-{REV}/examples/data/{name}"))
+PYTHON
+home="${DRAPEFREE_HOME:-.cache/studio}"
+python studio/generate.py "$home/model.webp" "$home/garment.webp" tops "$home/check.png" --seed 42 --steps 8
+~~~
+
 ## Next measurements
 
 Use five cold starts and at least 300 warm frames in each mode per device. Record CPU, GPU, RAM, build, browser and OS. Report missing landmarks, visible alignment errors, frame age, detector time, delivered frame intervals, peak memory and temperature or power if an appropriate measurement is available. Repeat under heat after five minutes and during a recording. Use only rights-cleared test inputs and keep volunteer images local.

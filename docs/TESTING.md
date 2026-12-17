@@ -46,6 +46,8 @@ The transport fixture echoes a known test image. No model quality or inference i
 | Python | Four tests passed | Digests, image validation, host and origin, invalid input, busy state, invalid and consumed IDs, cancellation and denied socket creation in both an initial and a new thread. |
 | Vulnerability audit | npm and Python advisory queries completed | See [security](../SECURITY.md) for previous findings, package counts and exclusions. |
 
+The model CLI also completed one isolated CPU generation with the final Linux pins. The [benchmark report](BENCHMARKS.md) records its input caveat and visual artifacts.
+
 The [complete verification run](https://github.com/Abhilashchary/DrapeFree/actions/runs/50048525333) for browser revision db13104 passed all steps, including the 51 cases, unpacked extension, both offline model checks and Python tests. The [public Actions history](https://github.com/Abhilashchary/DrapeFree/actions) records the exact revisions and any failed attempts. The hosted runner can load the unpacked extension. The development sandbox rejected the full Chromium profile's system socket, so the hosted result is the evidence for that check.
 
 ## What failed and changed

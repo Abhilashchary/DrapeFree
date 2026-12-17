@@ -34,7 +34,7 @@ The POSIX environment assignments apply to one command. For manual QA start npm 
 
 The original browser suite ran 39 cases across three engines. The expanded suite added late permission cancellation, session-only storage backup and keyboard interaction. A later regression checks the alpha values in an edited garment and its saved pixels. GitHub's runner supports the full unpacked extension, which a restricted local browser profile could not launch. A subsequent check exposed a startup race before extension timers were available. Use the current host-side readiness check. Preserve the test that stops a separate server before reload. A late cache progress event must never mask offline readiness.
 
-Offline model evaluation uses a checksum-verified public pose example and a moving canvas. This exercises the actual detector with a synthetic source. The Studio transport tests use a fixture and are distinct from the real generation run documented under [benchmarks](docs/BENCHMARKS.md). Do not infer phone frame rates, native camera behavior or photo fidelity from any of these checks.
+Offline model evaluation uses a checksum-verified public pose example and a moving canvas. This exercises the actual detector with a synthetic source. The Studio transport tests use a fixture. The separate [eight-step CPU test](docs/BENCHMARKS.md) produced one 576 × 864 PNG in 2,055.7 seconds using an upstream garment photo of a second wearer. The shirt transferred but some surrounding details changed. The adapter assumes a flat lay. A representative flat-lay evaluation and UI-preset timings are pending. Do not infer phone frame rates, native camera behavior or photo fidelity from any of these checks.
 
 ## Next tasks in order
 

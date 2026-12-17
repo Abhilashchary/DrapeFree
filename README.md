@@ -40,7 +40,7 @@ The server binds to your own computer. Opening a file directly or visiting a lap
 | Balanced | Larger canvas, 32 strips, approximate forearm masks | Recent browsers with compatible graphics support |
 | Motion | Bounded short-term landmark prediction and rotating sleeves on supported starter patterns | Experimental 2D motion. Does not generate video frames with diffusion |
 | Manual | Drag, fit and layer even when pose detection is unavailable | Unsupported browsers, difficult poses, offline model failure |
-| [Studio](studio/README.md) | Optional local PyTorch still generation using a separate process | Flat-lay tops, bottoms and one-pieces. CPU can be very slow |
+| [Studio](studio/README.md) | Optional local PyTorch still generation using a separate process | Flat-lay tops, bottoms and one-pieces. One eight-step CPU test took about 34 minutes |
 
 ## Offline and privacy
 
