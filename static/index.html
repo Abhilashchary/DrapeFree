@@ -102,9 +102,18 @@
  <p class="hint">Choose a flat garment on a plain background or a transparent cutout. You can also drop or paste an image.</p>
  <input id="pieceFile" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose garment image">
  <div id="editing" hidden>
-  <img id="processed" alt="Garment cutout preview">
+  <div class="cutout"><canvas id="processed" width="1" height="1" aria-label="Garment cutout preview"></canvas></div>
   <label>Remove background<input type="range" id="threshold" min="0" max="165" value="45"></label>
-  <small>Set to zero to keep the background.</small>
+  <small>Set to zero to keep the background. Moving this slider resets brush edits.</small>
+  <details id="touchup">
+   <summary>Touch up edges</summary>
+   <div class="row">
+    <label>Tool<select id="brushMode"><option>Erase</option><option>Restore</option></select></label>
+    <label>Brush size<input id="brushSize" type="range" min="3" max="54" value="18"></label>
+   </div>
+   <small id="brushHint">Drag on the image, or focus it and use the arrow keys to move and Space to paint.</small>
+   <div class="row wrap"><button id="undoBrush" disabled>Undo stroke</button><button id="clearBrush" disabled>Reset edits</button></div>
+  </details>
   <label>Name<input id="pieceName" maxlength="50"></label>
   <div class="row"><label>Category<select id="kind"></select></label><label>Collection<input id="collection" value="My pieces" maxlength="50"></label></div>
   <button id="importPiece" class="accent">Add &amp; try on</button>

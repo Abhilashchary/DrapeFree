@@ -1,3 +1,4 @@
+import { brushEditor } from './brush.js'
 import { Camera } from './camera.js'
 import {
   classify,
@@ -354,18 +355,27 @@ preview.onlostpointercapture = () => {
 }
 let raw: HTMLCanvasElement | undefined
 let processed: { data: string; color: string } | undefined
+const cutoutCanvas = el<HTMLCanvasElement>('processed')
+const loadBrush = brushEditor(
+  cutoutCanvas,
+  el<HTMLDetailsElement>('touchup'),
+  select('brushMode'),
+  field('brushSize'),
+  button('undoBrush'),
+  button('clearBrush'),
+  processImage,
+)
+let importTicket = 0
 function processImage() {
   if (!raw) return
   try {
-    processed = garment(raw, Number(field('threshold').value))
-    el<HTMLImageElement>('processed').src = processed.data
+    processed = garment(cutoutCanvas)
     button('importPiece').disabled = false
     el('fileError').textContent = ''
   } catch (e) {
     processed = undefined
     button('importPiece').disabled = true
     el('fileError').textContent = error(e)
-    el('processed').removeAttribute('src')
   }
 }
 function importer() {
@@ -378,32 +388,37 @@ function importer() {
 dialog('importer').onclose = () => {
   raw = undefined
   processed = undefined
-  el('processed').removeAttribute('src')
+  importTicket++
+  loadBrush()
 }
 for (const k of kinds) select('kind').add(new Option(k, k))
 button('add').onclick = importer
 button('addMore').onclick = importer
 async function loadPiece(file: File) {
   if (!dialog('importer').open) importer()
+  const ticket = ++importTicket
+  processed = raw = undefined
+  loadBrush()
+  select('brushMode').value = 'Erase'
   el('editing').hidden = true
   el('fileError').textContent = 'Reading image…'
   try {
     const img = await decode(file, 960)
-    if (!dialog('importer').open) return
+    if (!dialog('importer').open || ticket !== importTicket) return
     raw = img
     field('pieceName').value = file.name.replace(/\.[^.]+$/, '').slice(0, 50) || 'My garment'
     select('kind').value = classify(file.name)
     el('editing').hidden = false
-    processImage()
+    loadBrush(raw, Number(field('threshold').value))
   } catch (e) {
-    el('fileError').textContent = error(e)
+    if (ticket === importTicket) el('fileError').textContent = error(e)
   }
 }
 field('pieceFile').onchange = () => {
   const f = field('pieceFile').files?.[0]
   if (f) loadPiece(f)
 }
-field('threshold').oninput = processImage
+field('threshold').oninput = () => loadBrush(raw, Number(field('threshold').value))
 document.ondragover = (e) => e.preventDefault()
 document.ondrop = (e) => {
   e.preventDefault()
@@ -744,11 +759,14 @@ async function cacheApp() {
     info.textContent = 'Offline installation unavailable in this browser.'
     return
   }
-  navigator.serviceWorker.addEventListener('message', (e) => {
-    if (e.data?.progress) info.textContent = `Caching app and pose files · ${e.data.progress}%`
-  })
   try {
     const registration = await navigator.serviceWorker.register('./sw.js')
+    // A queued progress message can arrive after activation. Only the
+    // installing worker can report progress for this scope.
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (registration.installing && e.source === registration.installing && e.data?.progress)
+        info.textContent = `Caching app and pose files · ${e.data.progress}%`
+    })
     const observe = (worker: ServiceWorker | null) =>
       worker?.addEventListener('statechange', () => {
         if (worker.state === 'redundant')
@@ -759,7 +777,9 @@ async function cacheApp() {
     observe(registration.installing)
     registration.onupdatefound = () => observe(registration.installing)
     await navigator.serviceWorker.ready
-    info.textContent = 'Offline files ready · app and pose model'
+    info.textContent = registration.waiting
+      ? 'Update ready. Close all tabs to activate.'
+      : 'Offline files ready · app and pose model'
   } catch {
     info.textContent = 'Could not cache offline files. Check storage space and reload.'
   }

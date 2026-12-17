@@ -18,6 +18,13 @@ export async function reloadWithoutServer(page, prepare) {
     if (prepare) await prepare(page)
     await expect(page.locator('#offline')).toContainText('files ready', { timeout: 35000 })
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+    await page.evaluate(() => {
+      const worker = navigator.serviceWorker
+      worker.dispatchEvent(
+        new MessageEvent('message', { data: { progress: 100 }, source: worker.controller }),
+      )
+    })
+    await expect(page.locator('#offline')).toContainText('files ready')
   } finally {
     if (server.exitCode === null) {
       const stopped = once(server, 'exit')

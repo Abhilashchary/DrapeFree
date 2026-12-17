@@ -69,7 +69,8 @@ export async function decode(file: Blob, max: number) {
   }
 }
 // Visit background pixels connected to an edge. Preserve isolated white details.
-export function cutout(p: Uint8ClampedArray, w: number, h: number, amount: number) {
+function removeBackground(p: Uint8ClampedArray, w: number, h: number, amount: number) {
+  if (!amount) return
   const seen = new Uint8Array(w * h),
     queue = new Int32Array(w * h)
   const corners = [0, w - 1, w * (h - 1), w * h - 1].map((i) => p.slice(4 * i, 4 * i + 4))
@@ -107,6 +108,9 @@ export function cutout(p: Uint8ClampedArray, w: number, h: number, amount: numbe
       if (i < w * (h - 1)) visit(i + w)
     }
   }
+}
+export function cutout(p: Uint8ClampedArray, w: number, h: number, amount: number) {
+  removeBackground(p, w, h, amount)
   let left = w,
     top = h,
     right = 0,
@@ -140,10 +144,18 @@ export function cutout(p: Uint8ClampedArray, w: number, h: number, amount: numbe
       .join('')}`,
   }
 }
-export function garment(image: HTMLCanvasElement, amount: number) {
+export function previewCutout(raw: HTMLCanvasElement, target: HTMLCanvasElement, amount: number) {
+  const { width, height } = raw
+  target.width = width
+  target.height = height
+  const pixels = context(raw).getImageData(0, 0, width, height)
+  removeBackground(pixels.data, width, height, amount)
+  context(target).putImageData(pixels, 0, 0)
+}
+export function garment(image: HTMLCanvasElement) {
   const { width: w, height: h } = image
   const pixels = context(image).getImageData(0, 0, w, h)
-  const bounds = cutout(pixels.data, w, h, amount)
+  const bounds = cutout(pixels.data, w, h, 0)
   const out = canvas(bounds.width, bounds.height)
   context(out).putImageData(pixels, -bounds.left, -bounds.top)
   return { data: out.toDataURL(), color: bounds.color }
