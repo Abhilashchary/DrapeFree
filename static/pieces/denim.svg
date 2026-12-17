@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="504" viewBox="0 0 250 504">
+<defs>
+ <linearGradient id="fabric"><stop stop-color="#253d5a"/><stop offset=".18" stop-color="#476889"/><stop offset=".3" stop-color="#6787a8"/><stop offset=".42" stop-color="#476889"/><stop offset=".63" stop-color="#6787a8"/><stop offset=".87" stop-color="#476889"/><stop offset="1" stop-color="#253d5a"/></linearGradient>
+ <path id="cut" d="M49 3Q125 13 201 3L229 93L248 501H135L125 127L115 501H2L21 93Z"/>
+
+</defs>
+<use href="#cut" fill="url(#fabric)" stroke="#253d5a" stroke-width="2"/>
+<path d="M45 24Q125 34 205 24M39 40Q76 86 22 102M211 40Q174 86 228 102M125 30V108Q145 101 143 29M6 486H112M138 486H245M34 112L14 493M216 112L236 493" stroke="#efd499" stroke-width="2" opacity=".65" fill="none"/><circle cx="125" cy="17" r="3.2" fill="#ffefd8" stroke="#806047" stroke-width="1"/>
+</svg>

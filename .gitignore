@@ -1,0 +1,14 @@
+node_modules/
+.cache/
+dist/
+test-results/
+playwright-report/
+*.log
+.env*
+__pycache__/
+.venv/
+*.task
+*.safetensors
+*.onnx
+*.pt
+.DS_Store

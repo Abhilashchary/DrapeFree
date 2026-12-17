@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="367" viewBox="0 0 320 367">
+<defs>
+ <linearGradient id="fabric"><stop stop-color="#743434"/><stop offset=".18" stop-color="#ae604c"/><stop offset=".3" stop-color="#c8876e"/><stop offset=".42" stop-color="#ae604c"/><stop offset=".63" stop-color="#c8876e"/><stop offset=".87" stop-color="#ae604c"/><stop offset="1" stop-color="#743434"/></linearGradient>
+ <path id="cut" d="M81 3H239L318 357Q160 373 2 357Z"/>
+
+</defs>
+<use href="#cut" fill="url(#fabric)" stroke="#743434" stroke-width="2"/>
+<path d="M76 24H244M7 345Q160 361 313 345" stroke="#30202a" stroke-width="2" opacity=".35" fill="none"/><path fill="#491d2d" opacity=".22" d="M96 25L31 361L42 361Z"/><path fill="#491d2d" opacity=".22" d="M112 25L62 361L73 361Z"/><path fill="#491d2d" opacity=".22" d="M128 25L93 361L104 361Z"/><path fill="#491d2d" opacity=".22" d="M144 25L124 361L135 361Z"/><path fill="#491d2d" opacity=".22" d="M160 25L155 361L166 361Z"/><path fill="#491d2d" opacity=".22" d="M176 25L186 361L197 361Z"/><path fill="#491d2d" opacity=".22" d="M192 25L217 361L228 361Z"/><path fill="#491d2d" opacity=".22" d="M208 25L248 361L259 361Z"/><path fill="#491d2d" opacity=".22" d="M224 25L279 361L290 361Z"/>
+</svg>
