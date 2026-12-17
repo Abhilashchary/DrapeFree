@@ -15,6 +15,7 @@ import {
   type Closet,
 } from './core.js'
 import { backup, canvas, context, decode, garment, store } from './files.js'
+import { trackingPath } from './tracker.js'
 import { Renderer } from './render.js'
 function el<T extends HTMLElement = HTMLElement>(id: string) {
   const node = document.getElementById(id)
@@ -202,7 +203,7 @@ document.querySelectorAll<HTMLElement>('[data-page]').forEach((b) => {
   b.onclick = () => show(b.dataset.page ?? 'room')
 })
 async function persist(next: Closet) {
-  if (JSON.stringify(next).length > 40 * 1024 ** 2)
+  if (new Blob([JSON.stringify(next)]).size > 40 * 1024 ** 2)
     throw Error('Wardrobe full. Back up and remove some garments first.')
   const block = (e: BeforeUnloadEvent) => {
     e.preventDefault()
@@ -643,10 +644,10 @@ function suggest() {
 }
 for (const key of ['occasion', 'season', 'palette']) select(key).onchange = suggest
 function settings() {
-  const ok = typeof WebAssembly === 'object' && typeof Worker === 'function' && 'OffscreenCanvas' in window
+  const pose = trackingPath()
   const available = !!navigator.mediaDevices?.getUserMedia
   el('hardware').textContent =
-    `${camera.mode === 'Motion' ? 'Motion 2D' : camera.balanced ? 'Balanced' : 'Lite'} active · ${navigator.hardwareConcurrency ?? 'unknown'} logical cores · ${available ? 'Camera API available' : 'Camera API unavailable'} · ${ok ? 'Pose APIs available' : 'Use manual fit'}`
+    `${camera.mode === 'Motion' ? 'Motion 2D' : camera.balanced ? 'Balanced' : 'Lite'} active · ${navigator.hardwareConcurrency ?? 'unknown'} logical cores · ${available ? 'Camera API available' : 'Camera API unavailable'} · ${pose === 'worker' ? 'Pose worker available' : pose === 'page' ? 'Reduced tracking on page' : 'Use manual fit'}`
 }
 function preferences() {
   try {

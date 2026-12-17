@@ -1,3 +1,4 @@
+import { createTracker, PageTracker } from './tracker.js'
 import { JpegClip } from './avi.js'
 import { cameraError, deviceMode, type Point, project, smooth } from './core.js'
 import { canvas, context } from './files.js'
@@ -7,7 +8,7 @@ export class Camera {
   video = document.createElement('video')
   frame = canvas(1, 1)
   stream?: MediaStream
-  worker?: Worker
+  worker?: Worker | PageTracker
   picture?: HTMLCanvasElement
   pose: Point[] = []
   mode = 'Auto'
@@ -213,10 +214,10 @@ export class Camera {
     this.status.textContent = this.sampleMode ? 'Sample model' : 'Manual fit'
     if (this.follow && !this.sampleMode) {
       try {
-        const worker = new Worker(new URL('./pose.js', import.meta.url))
+        const worker = createTracker()
         this.worker = worker
         this.status.textContent = 'Loading pose model…'
-        worker.onmessage = (e) => {
+        worker.onmessage = (e: MessageEvent) => {
           if (worker !== this.worker) return
           clearTimeout(this.timeout)
           this.busy = false
@@ -225,7 +226,10 @@ export class Camera {
             return
           }
           const pts: Point[] = e.data.points
-          this.interval = Math.max(this.balanced ? 65 : 120, e.data.ms * 1.3)
+          this.interval =
+            worker instanceof PageTracker
+              ? Math.max(240, e.data.ms * 3)
+              : Math.max(this.balanced ? 65 : 120, e.data.ms * 1.3)
           const time = performance.now()
           if (pts.length && (pts[11].visibility ?? 0) > 0.4 && (pts[12].visibility ?? 0) > 0.4) {
             this.prior = this.pose
@@ -279,7 +283,10 @@ export class Camera {
     this.last = now
     this.busy = true
     const { width: w, height: h } = this.out
-    const scale = Math.min(1, (this.balanced ? 512 : 320) / Math.max(w, h))
+    const scale = Math.min(
+      1,
+      (this.balanced && !(worker instanceof PageTracker) ? 512 : 320) / Math.max(w, h),
+    )
     const c = this.frame
     const targetWidth = Math.max(1, Math.round(w * scale)),
       targetHeight = Math.max(1, Math.round(h * scale))
@@ -298,6 +305,10 @@ export class Camera {
     this.timeout = window.setTimeout(() => {
       if (this.worker === worker) this.failed()
     }, 30000)
+    if (worker instanceof PageTracker) {
+      worker.detect(c, now, !!this.stream)
+      return
+    }
     createImageBitmap(c)
       .then((frame) => {
         if (worker !== this.worker) {

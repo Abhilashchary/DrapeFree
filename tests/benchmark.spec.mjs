@@ -1,3 +1,4 @@
+import { reloadWithoutServer } from './offline.mjs'
 import { readFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import { test, expect } from '@playwright/test'
@@ -79,5 +80,63 @@ test('CPU pose, moving video, offline inference and draw latency', async ({ page
   }, image.toString('base64'))
   console.log(JSON.stringify({ browserName, firstPhotoMS: first, ...result }))
   expect(result.offset).toBeGreaterThan(0.02)
+  expect(errors).toEqual([])
+})
+
+test('page canvas fallback detects an offline photo and tracks a moving camera source', async ({
+  page,
+  browserName,
+}) => {
+  test.setTimeout(120000)
+  const image = await readFile('.cache/pose-sample.jpg')
+  expect(createHash('sha256').update(image).digest('hex')).toBe(
+    'c8a830ed683c0276d713dd5aeda28f415f10cd6291972084a40d0d8b934ed62b',
+  )
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  // Keep WebKit's real capability check. Exercise the same path in Chromium
+  // even on a host with full offscreen support.
+  if (browserName === 'chromium')
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'OffscreenCanvas', { value: undefined })
+    })
+  await reloadWithoutServer(page)
+  await expect(page.locator('#rack button')).toHaveCount(9)
+  await page.click('#settings')
+  await expect(page.locator('#hardware')).toContainText('Reduced tracking on page')
+  await page.selectOption('#mode', 'Motion')
+  await page.keyboard.press('Escape')
+  await page.setInputFiles('#photoFile', '.cache/pose-sample.jpg')
+  await expect(page.locator('#tracking')).toHaveText('Pose detected', { timeout: 35000 })
+  await page.evaluate(async (data) => {
+    const img = new Image()
+    img.src = `data:image/jpeg;base64,${data}`
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 640
+    canvas.height = 427
+    const ctx = canvas.getContext('2d')
+    let tick
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: {
+        getUserMedia: async () => {
+          tick = setInterval(
+            () => ctx.drawImage(img, Math.sin(performance.now() / 800) * 16, 0, 640, 427),
+            50,
+          )
+          const stream = canvas.captureStream(20)
+          window.testTrack = stream.getVideoTracks()[0]
+          return stream
+        },
+      },
+    })
+    window.stopFixture = () => clearInterval(tick)
+  }, image.toString('base64'))
+  await page.click('#camera')
+  await expect(page.locator('#tracking')).toHaveText('Tracking · Motion 2D', { timeout: 35000 })
+  await page.click('#camera')
+  await page.evaluate(() => window.stopFixture())
+  await expect(page.locator('#tracking')).toHaveText('Sample model')
+  expect(await page.evaluate(() => window.testTrack.readyState)).toBe('ended')
   expect(errors).toEqual([])
 })

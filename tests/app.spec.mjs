@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { reloadWithoutServer } from './offline.mjs'
 import { readFile } from 'node:fs/promises'
 const errors = new WeakMap()
 test.beforeEach(async ({ page }) => {
@@ -163,6 +162,10 @@ test('no acceleration or worker, constrained device uses Lite and manual placeme
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'deviceMemory', { value: 1 })
     Object.defineProperty(window, 'Worker', { value: undefined })
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...args)
+    }
   })
   await boot(page)
   await page.click('#settings')
@@ -173,21 +176,7 @@ test('no acceleration or worker, constrained device uses Lite and manual placeme
   await expect(page.locator('#toast')).toContainText('tracking unavailable')
 })
 test('offline reload keeps imports and local fitting available', async ({ page }) => {
-  const server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...process.env, PORT: '4187' } })
-  try {
-    await once(server.stdout, 'data')
-    await page.goto('http://127.0.0.1:4187/')
-    await expect(page.locator('#rack button')).toHaveCount(9)
-    await upload(page)
-    await expect(page.locator('#offline')).toContainText('files ready', { timeout: 25000 })
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller)
-  } finally {
-    const stopped = once(server, 'exit')
-    server.kill()
-    await stopped
-  }
-  await expect(fetch('http://127.0.0.1:4187/')).rejects.toThrow()
-  await page.reload()
+  await reloadWithoutServer(page, upload)
   await expect(page.locator('#rack')).toContainText('Summer kurti')
   await page.locator('#rack button').first().click()
   await expect(page.locator('#layers')).toContainText('Summer kurti')
